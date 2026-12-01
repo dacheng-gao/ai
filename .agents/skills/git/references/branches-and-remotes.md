@@ -1,41 +1,48 @@
 # Branches And Remotes
 
-Read this reference for branch lifecycle, upstream tracking, fetch/pull/push, worktrees, tags, or remote configuration.
+Read this reference for branch lifecycle, upstream tracking, fetch/pull/push, fork remotes, worktrees, tags, or deletion.
 
 ## Resolve Topology
 
-Inspect the facts needed for the operation:
+Inspect the exact branch, remote, and worktree topology before mutating refs:
 
 ```bash
 git branch --show-current
-git branch -vv
+git --no-pager branch -vv
 git remote -v
-git status --short --branch
+git --no-pager status --short --branch
 git worktree list --porcelain
 ```
 
-Use `git rev-list --left-right --count <upstream>...HEAD` for divergence. A remote-tracking ref is only as current as the last fetch. Use `git ls-remote` for a non-mutating remote check, or fetch when updating local remote-tracking refs is in scope.
+- Check ahead/behind counts with `git rev-list --left-right --count <upstream>...HEAD`.
+- A local remote-tracking ref (`origin/<branch>`) is only as fresh as the last fetch. Use `GIT_TERMINAL_PROMPT=0 git ls-remote <remote> <ref>` for a non-mutating live remote check, or `git fetch <remote>` when updating remote-tracking refs is in scope.
+- In fork setups (`origin` vs. `upstream`), verify which remote owns the target base branch and which receives pushes; never assume `origin` is canonical.
 
 ## Create, Switch, And Track
 
-- Resolve the base commit before creating a branch.
-- Prefer `git switch` for branch switching and `git restore` for path restoration so intent is explicit.
-- Before switching, check dirty paths, untracked collisions, submodules, and whether the target branch is already checked out in another worktree.
-- Verify the new branch tip and upstream separately. Do not assume a same-named remote branch is the intended upstream.
+- Resolve the base commit/ref before creating a branch (`git rev-parse --short <base>`).
+- Prefer `git switch` for branch switching/creation (`git switch -c <branch> <base>`) and `git restore` for path restoration so intent is unambiguous.
+- Before switching, check dirty/untracked collisions, submodule status, and whether the target branch is already checked out in another worktree (`git worktree list --porcelain`). When working concurrently without disturbing a dirty tree, consider a dedicated `git worktree add`.
+- Verify the new branch tip and upstream separately (`git branch -vv`). Do not assume a same-named remote branch is the intended upstream.
 
 ## Synchronize
 
-`git pull` combines fetch with merge or rebase and can obscure which step failed. When diagnosis or control matters, fetch first, inspect divergence, then choose fast-forward, merge, or rebase from repository policy and user intent.
+`git pull` combines fetch with merge or rebase and hides which step failed. When control or diagnosis matters, `git fetch <remote>` first, inspect divergence, then apply fast-forward, merge, or rebase according to repository policy and user intent.
 
-- Prefer `--ff-only` when no merge or rewrite was authorized.
-- Rebasing rewrites local commits; establish whether they are published.
-- Pushing creates or changes remote refs. Verify destination remote, refspec, upstream behavior, and authentication before the write.
-- If a rewritten branch must be pushed, require explicit force-push authorization and use `--force-with-lease` against a freshly verified expected remote tip. Never treat it as risk-free.
+- Prefer `git merge --ff-only <upstream>` (or `git pull --ff-only`) when no merge commit or history rewrite was authorized.
+- Rebasing rewrites local commits; check whether those commits are already pushed/published before rebasing.
+- Pushing mutates remote refs. Before pushing, verify destination remote, source/target refspec, upstream tracking (`-u`), and authentication.
+- **Force push**: require explicit user authorization after identifying the rewrite. First verify the current remote tip (`git ls-remote <remote> refs/heads/<branch>`), then pass the explicit expected OID:
+  ```bash
+  git push --force-with-lease=refs/heads/<branch>:<expected-oid> --force-if-includes <remote> <local>:<branch>
+  ```
+  Bare `--force-with-lease` compares against the local remote-tracking ref and loses protection if a recent `fetch` already moved it. Never treat force push as risk-free.
 
 ## Worktrees, Tags, And Deletion
 
-Branch deletion can affect another worktree or discard commits not reachable elsewhere. Before deletion, inspect worktree occupancy, merge status, unique commits, and the exact local or remote target. Local and remote deletion are separate effects and require separate scope.
-
-Before removing a worktree, inspect its status at that worktree path. Before moving or deleting a tag, determine whether it is published or used by a release. Verify all ref changes with `git show-ref`, `git branch -vv`, `git tag`, or `git ls-remote` as appropriate.
+- **Branch deletion**: check worktree occupancy, merge status, and unique commits (`git log <base>..<branch> --oneline`) before deleting. Local deletion (`git branch -d/-D`) and remote deletion (`git push <remote> --delete <branch>`) are separate effects requiring separate scope; avoid `-D` unless unmerged loss is explicitly authorized.
+- **Worktree removal**: inspect `git -C <worktree-path> status --short --branch` before `git worktree remove` so untracked or modified files in that worktree are not silently lost.
+- **Tags**: check whether a tag already exists remotely or backs a release before moving or deleting it. Create annotated tags non-interactively with `git tag -a <tag> -m "<message>"`.
+- Verify all ref changes afterward with `git show-ref`, `git --no-pager branch -vv`, `git tag -l`, or `git ls-remote` as appropriate.
 
 GitHub branch protection, rulesets, linked issue branches, and PR base/head metadata are hosted state; route those parts to the `github` skill.

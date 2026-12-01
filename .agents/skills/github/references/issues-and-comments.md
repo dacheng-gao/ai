@@ -1,26 +1,24 @@
 # Issues And Comments
 
-Read this reference for issue triage, issue creation or editing, comments, labels, assignments, milestones, state transitions, or linked development branches.
+Read this reference for issue triage, issue creation or editing, comments, attachments, labels, assignments, milestones, state transitions, or linked development branches.
 
 ## Read The Full Decision Surface
 
-Use `gh issue view <number-or-url> --json ...` for structured fields and request comments when discussion affects the decision. For lists, constrain repository, state, labels, assignee, author, or search terms rather than downloading unrelated issues.
+Use `gh issue view <number-or-url> --json ...` for structured fields and include `comments` when discussion affects the decision. For lists (`gh issue list`), constrain `-R`, `--state`, `--label`, `--assignee`, `--author`, or `--search` rather than pulling unrelated issues.
 
-Distinguish observed GitHub fields from conclusions inferred from prose. An open issue is not proof that work is unstarted; a closing keyword is not proof that a PR has merged.
+Distinguish observed GitHub fields from conclusions inferred from prose: an open issue does not prove work is unstarted, and a closing keyword (`Fixes #123`) does not prove a PR has merged.
 
 ## Write Deliberately
 
-- For creation or edits, preserve the requested title/body and apply only specified metadata.
-- For comments, distinguish creating a new comment from editing or deleting the authenticated user's last comment. Re-read the thread to verify authorship, placement, and body.
-- Closing and commenting are separate mutations. Confirm the desired state reason when it matters.
-- Transfer, delete, lock, pin, and project or milestone changes have wider coordination impact; require that specific effect.
+- **Create / edit**: preserve requested title and body, applying only specified metadata. Use `--body-file` or `--body-file -` (stdin) for Markdown containing backticks, `$()`, quotes, or multiline blocks.
+- **Comments**: distinguish creating a new comment from `--edit-last` or `--delete-last` on the authenticated user's last comment. For non-interactive deletion, `--delete-last` requires `--yes`. Re-read the thread to verify authorship, placement, and body.
+- **Attachments (`--attach`)**: `gh issue create`, `gh issue edit`, and `gh issue comment` support repeated `--attach <file>[#alt text]` for images and videos (verify exact syntax and limits with `--help`). Videos take no `#alt text`. If the body already references the local path, `gh` rewrites it; unreferenced attachments are appended. **Partial-failure warning**: if some attachments fail to upload, `gh` may still create or update the issue/comment with the remaining content—always re-fetch the issue/comment and report upload failures separately.
+- **State and wider-impact mutations**: closing (`--reason completed|not planned`) and commenting are separate mutations. Transfer, delete, lock, pin, milestone, and project changes affect broader coordination and require explicit scope.
 
-Use `--body-file` or stdin for Markdown containing backticks, `$()`, quotes, or multiline code. Do not expose tokens or private data in command output or comment bodies.
+Do not expose tokens or private data in command arguments, output, or comment bodies.
 
-For screenshots or videos, check `gh issue comment --help` at runtime and use one or more `--attach` flags (including `#alt text` for images). Do not claim attachments are unsupported based on memory. Verify the resulting comment and attachment links after a successful write.
+## Linked Branches And API Fallback
 
-## Linked Branches
+`gh issue develop` creates/links a hosted branch and can also mutate local Git when `--checkout` is passed. Keep hosted branch linkage in this skill and handle local checkout, dirty-tree safety, and branch verification through `git`. Prefer `--checkout --worktree <path>` when isolating a new branch from a dirty working tree. Verify both hosted and local surfaces when both changed.
 
-`gh issue develop` changes GitHub linkage and may also create or check out a branch. Treat hosted branch creation/linkage under this skill; route local checkout, dirty-tree handling, and branch verification through the `git` skill. Verify both surfaces when both changed.
-
-For sub-issues, blockers, projects, issue types, reactions, or fields absent from the high-level command, inspect the current `gh` help and use `gh api` with stable IDs. Do not guess GraphQL node IDs from issue numbers.
+For sub-issues, blockers, projects, issue types, reactions, or fields absent from high-level commands, check current `gh` help and use `gh api` with real node/database IDs—never guess GraphQL node IDs from issue numbers.
