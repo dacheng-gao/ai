@@ -1,0 +1,4 @@
+interface:
+  display_name: "Azure Cloud Router"
+  short_description: "Route Azure tasks to the right installed Azure skill on demand"
+  default_prompt: "Use $azure-cloud to pick the matching Azure child skill and follow its instructions."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Atlassian TWG Router"
+  short_description: "Route Atlassian/TWG tasks to upstream twg CLI skills on demand"
+  default_prompt: "Use $twg to load the upstream TWG root guide and matching companion skill."

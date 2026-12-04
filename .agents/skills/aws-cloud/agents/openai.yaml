@@ -1,0 +1,4 @@
+interface:
+  display_name: "AWS Cloud Router"
+  short_description: "Route AWS tasks to the right installed AWS skill on demand"
+  default_prompt: "Use $aws-cloud to pick the matching AWS child skill and follow its instructions."
