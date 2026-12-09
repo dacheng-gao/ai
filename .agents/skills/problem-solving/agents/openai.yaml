@@ -1,0 +1,4 @@
+interface:
+  display_name: "科学解题路由"
+  short_description: "按问题结构科学选用拆解、假设检验、溯源、推导、权衡与系统思维方法并独立验证"
+  default_prompt: "使用 $problem-solving，先界定问题与约束，再按题型科学选用合适方法求解并用独立证据或反例验证。"
